@@ -79,6 +79,6 @@ Authorization: Bearer <your-token>
 
 ## Background
 
-This project was built as a structured onboarding exercise after 8 years of 
+This project was built as a structured onboarding exercise after 9 years of 
 Unity/C# game development. The domain (game inventory) was chosen deliberately 
 to keep focus on learning ASP.NET Core patterns rather than domain logic.
