@@ -56,7 +56,12 @@ builder.Services.AddAuthentication(options =>
         };
     });
 
-builder.Services.AddDbContext<AppDbContext>(options => options.UseSqlite("Data Source=inventory.db"));
+string inventoryConnectionString = builder.Configuration.GetConnectionString("InventoryDb")
+?? throw new InvalidOperationException("The 'InventoryDb' connection string is missing. Configure ConnectionStrings:InventoryDb.");
+
+builder.Services.AddDbContext<AppDbContext>(options =>
+    options.UseNpgsql(inventoryConnectionString));
+
 
 //App
 var app = builder.Build();
@@ -72,7 +77,7 @@ if (app.Environment.IsDevelopment())
 
 app.UseHttpsRedirection();
 
-app.UseAuthentication(); 
+app.UseAuthentication();
 
 app.UseAuthorization();
 
