@@ -61,6 +61,20 @@ A RESTful game inventory API built with ASP.NET Core. This project demonstrates 
 
 Swagger UI is available in the Development environment, typically at `http://localhost:5014/swagger`.
 
+## Architecture and Limitations
+
+The controllers handle HTTP concerns, while the inventory service keeps inventory operations and persistence out of the controller layer. This makes the service independently unit-testable and keeps the API layer focused on request and response behavior. Request DTOs are separate from EF Core entities so the API controls which fields clients can submit and does not have to expose its persistence model as its contract.
+
+The exception-handling middleware is registered before the remaining request pipeline so it can catch unhandled downstream request exceptions, log them, and return a consistent JSON error response. In Development, the API applies EF Core migrations during startup; migration failures stop startup instead of leaving the API running against a missing or outdated schema. Production migrations should be applied as a deliberate deployment step rather than automatically by every API instance.
+
+This is a learning/demo project, not production-ready. Important limitations include:
+
+- Authentication accepts one hardcoded demo user; there is no user store, password hashing, or role-based authorization.
+- Inventory reads are public; only create, update, and delete require authentication.
+- Demo credentials and a development JWT signing key are present in configuration, and local database credentials are stored in the Compose `.env` file. Replace these with secure secret management before deployment.
+- Automatic migrations run only in Development. Production deployments need a controlled migration step and a database backup/recovery strategy.
+- There is no rate limiting, refresh-token flow, or production observability setup.
+
 ## Authentication
 
 The demo login credentials are:
@@ -93,7 +107,7 @@ The POST, PUT, and DELETE inventory endpoints require `Authorization: Bearer <to
 From the repository root, start PostgreSQL and the API:
 
 ```powershell
-docker compose -f DotNetGameInventoryAPI/compose.yaml up --build
+docker compose -f DotNetGameInventoryAPI/compose.yaml up --build -d
 ```
 
 Compose provides:
@@ -103,17 +117,7 @@ Compose provides:
 - A persistent named volume named `inventory_pg_data`
 - A database health check before the API starts
 
-The API container expects the EF Core migrations to be applied before or during deployment. For this local setup, apply the migration from the repository root:
-
-```powershell
-$env:ConnectionStrings__InventoryDb = "Host=localhost;Port=5433;Database=inventory;Username=inventory;Password=qwerty"
-
-dotnet ef database update `
-  --project DotNetGameInventoryAPI/DotNetGameInventoryAPI.csproj `
-  --startup-project DotNetGameInventoryAPI/DotNetGameInventoryAPI.csproj
-```
-
-Then open `http://localhost:8080/swagger` for the containerized Development API.
+The API container runs in Development, so it applies pending EF Core migrations at startup. Once both services are healthy, open `http://localhost:8080/swagger`.
 
 Stop the containers without deleting data:
 
@@ -135,7 +139,6 @@ Requirements:
 
 - .NET 10 SDK
 - Docker Desktop or another Docker-compatible engine
-- EF Core CLI for migrations
 
 Start the database:
 
@@ -153,11 +156,10 @@ dotnet run --project DotNetGameInventoryAPI/DotNetGameInventoryAPI.csproj
 
 The local launch profile uses `http://localhost:5014`. Configuration precedence allows environment variables to override `appsettings.json` and `appsettings.Development.json`.
 
-To install the EF Core CLI and update the database:
+The API applies pending migrations automatically in Development. To install the EF Core CLI for creating or inspecting migrations:
 
 ```powershell
 dotnet tool install --global dotnet-ef
-dotnet ef database update --project DotNetGameInventoryAPI/DotNetGameInventoryAPI.csproj --startup-project DotNetGameInventoryAPI/DotNetGameInventoryAPI.csproj
 ```
 
 ## Testing
@@ -199,3 +201,7 @@ docker build `
 6. Builds the API Docker image.
 
 The workflow does not publish an image or depend on a local PostgreSQL database.
+
+## Tutorial
+
+The modernization steps and implementation checkpoints are documented in [UPGRADE_TUTORIAL_PLAN.md](DotNetGameInventoryAPI/UPGRADE_TUTORIAL_PLAN.md).
