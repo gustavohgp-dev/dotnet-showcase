@@ -12,7 +12,7 @@ namespace GameInventoryApi.Tests;
 public class PostgreSqlApiFixture : IAsyncLifetime
 {
     private readonly PostgreSqlContainer _container =
-        new PostgreSqlBuilder("postgres:16-alpine")
+        new PostgreSqlBuilder("postgres:17-alpine")
         .WithDatabase("inventory_test")
         .WithUsername("testuser")
         .WithPassword("inventory_test")

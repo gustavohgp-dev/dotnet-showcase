@@ -1,6 +1,8 @@
-# DotNet Inventory
+# dotnet-showcase
 
-A RESTful game inventory API built with ASP.NET Core. This project demonstrates the transition from basic Web API development to a .NET 10 application backed by PostgreSQL, covered by HTTP integration tests and automated GitHub Actions checks.
+[![CI](https://github.com/gustavohgp-dev/dotnet-showcase/actions/workflows/ci.yml/badge.svg)](https://github.com/gustavohgp-dev/dotnet-showcase/actions/workflows/ci.yml)
+
+REST API for game inventory management: ASP.NET Core 10, PostgreSQL, JWT auth, Testcontainers integration tests, GitHub Actions CI.
 
 ## Features
 
@@ -67,11 +69,12 @@ The controllers handle HTTP concerns, while the inventory service keeps inventor
 
 The exception-handling middleware is registered before the remaining request pipeline so it can catch unhandled downstream request exceptions, log them, and return a consistent JSON error response. In Development, the API applies EF Core migrations during startup; migration failures stop startup instead of leaving the API running against a missing or outdated schema. Production migrations should be applied as a deliberate deployment step rather than automatically by every API instance.
 
-This is a learning/demo project, not production-ready. Important limitations include:
+This is a learning/demo project, not production-ready. The checked-in `admin`/`123` login, development JWT signing key, and local Compose database password are deliberately disposable demo values, not credentials for any external account or service. For production, replace the hardcoded user with managed identity storage and password hashing, and inject unique secrets from a secret manager.
+
+Important limitations include:
 
 - Authentication accepts one hardcoded demo user; there is no user store, password hashing, or role-based authorization.
 - Inventory reads are public; only create, update, and delete require authentication.
-- Demo credentials and a development JWT signing key are present in configuration, and local database credentials are stored in the Compose `.env` file. Replace these with secure secret management before deployment.
 - Automatic migrations run only in Development. Production deployments need a controlled migration step and a database backup/recovery strategy.
 - There is no rate limiting, refresh-token flow, or production observability setup.
 
@@ -174,7 +177,9 @@ dotnet build DotNetInventory.sln --no-restore
 dotnet test DotNetInventory.sln --no-build --no-restore
 ```
 
-Docker must be running because `InventoryApiTests` use Testcontainers to start disposable PostgreSQL 16 containers. Each test class resets the PostgreSQL database before tests run, so integration tests do not depend on local Compose data.
+Docker must be running because `InventoryApiTests` use Testcontainers to start disposable PostgreSQL 17 containers. Each test class resets the PostgreSQL database before tests run, so integration tests do not depend on local Compose data.
+
+There are currently 6 unit tests and 4 PostgreSQL integration tests covering login-protected creation, public inventory reads, missing-item behavior, and unauthorized creation.
 
 The integration test fixture verifies that the API's `AppDbContext` uses the Testcontainers connection and applies migrations automatically.
 
