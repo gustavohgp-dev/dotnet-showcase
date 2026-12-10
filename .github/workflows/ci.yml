@@ -1,0 +1,38 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+
+jobs:
+  build-and-test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+
+      - name: Install .NET 10
+        uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: 10.0.x
+
+      - name: Display SDK and Docker versions
+        run: |
+          dotnet --info
+          docker version
+
+      - name: Restore dependencies
+        run: dotnet restore DotNetInventory.sln
+
+      - name: Build solution
+        run: dotnet build DotNetInventory.sln --no-restore
+
+      - name: Run tests
+        run: dotnet test DotNetInventory.sln --no-build --no-restore
+
+      - name: Build Docker image
+        run: docker build --file DotNetGameInventoryAPI/Dockerfile --tag dotnet-game-inventory-api:ci DotNetGameInventoryAPI
