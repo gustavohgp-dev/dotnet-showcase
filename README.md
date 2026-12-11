@@ -179,7 +179,7 @@ dotnet test DotNetInventory.sln --no-build --no-restore
 
 Docker must be running because `InventoryApiTests` use Testcontainers to start disposable PostgreSQL 17 containers. Each test class resets the PostgreSQL database before tests run, so integration tests do not depend on local Compose data.
 
-There are currently 6 unit tests and 4 PostgreSQL integration tests covering login-protected creation, public inventory reads, missing-item behavior, and unauthorized creation.
+There are currently 6 unit tests and 10 PostgreSQL integration tests. The integration tests cover login-protected creation, public inventory reads, invalid create/update input, successful updates and deletes, missing-item behavior, and unauthorized creation.
 
 The integration test fixture verifies that the API's `AppDbContext` uses the Testcontainers connection and applies migrations automatically.
 

@@ -84,6 +84,101 @@ public sealed class InventoryApiTests : IAsyncLifetime
         Assert.Equal(HttpStatusCode.Unauthorized, response.StatusCode);
     }
 
+    [Fact]
+    public async Task CreateWithInvalidInput_ReturnsBadRequest()
+    {
+        await AuthenticateAsync();
+
+        HttpResponseMessage response = await _client.PostAsJsonAsync(
+            "/Inventory",
+            new CreateInventoryItemDto { Name = string.Empty, Quantity = 1000 });
+
+        Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
+    }
+
+    [Fact]
+    public async Task UpdateWithInvalidInput_ReturnsBadRequest()
+    {
+        await AuthenticateAsync();
+        InventoryItem item = await CreateItemAsync();
+
+        HttpResponseMessage response = await _client.PutAsJsonAsync(
+            $"/Inventory/{item.Id}",
+            new UpdateInventoryItemDto { Name = string.Empty, Quantity = 1000 });
+
+        Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
+    }
+
+    [Fact]
+    public async Task UpdateMissingItem_ReturnsNotFound()
+    {
+        await AuthenticateAsync();
+
+        HttpResponseMessage response = await _client.PutAsJsonAsync(
+            "/Inventory/2147483647",
+            new UpdateInventoryItemDto { Name = "Missing Item", Quantity = 1 });
+
+        Assert.Equal(HttpStatusCode.NotFound, response.StatusCode);
+    }
+
+    [Fact]
+    public async Task UpdateItem_ReturnsUpdatedItem()
+    {
+        await AuthenticateAsync();
+        InventoryItem item = await CreateItemAsync();
+
+        HttpResponseMessage response = await _client.PutAsJsonAsync(
+            $"/Inventory/{item.Id}",
+            new UpdateInventoryItemDto { Name = "Updated Potion", Quantity = 5 });
+
+        Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+
+        InventoryItem? updated =
+            await response.Content.ReadFromJsonAsync<InventoryItem>();
+
+        Assert.NotNull(updated);
+        Assert.Equal(item.Id, updated.Id);
+        Assert.Equal("Updated Potion", updated.Name);
+        Assert.Equal(5, updated.Quantity);
+    }
+
+    [Fact]
+    public async Task DeleteMissingItem_ReturnsNotFound()
+    {
+        await AuthenticateAsync();
+
+        HttpResponseMessage response = await _client.DeleteAsync("/Inventory/2147483647");
+
+        Assert.Equal(HttpStatusCode.NotFound, response.StatusCode);
+    }
+
+    [Fact]
+    public async Task DeleteItem_ReturnsNoContentAndRemovesItem()
+    {
+        await AuthenticateAsync();
+        InventoryItem item = await CreateItemAsync();
+
+        HttpResponseMessage deleteResponse = await _client.DeleteAsync($"/Inventory/{item.Id}");
+
+        Assert.Equal(HttpStatusCode.NoContent, deleteResponse.StatusCode);
+
+        HttpResponseMessage getResponse = await _client.GetAsync($"/Inventory/{item.Id}");
+
+        Assert.Equal(HttpStatusCode.NotFound, getResponse.StatusCode);
+    }
+
+    private async Task<InventoryItem> CreateItemAsync()
+    {
+        HttpResponseMessage response = await _client.PostAsJsonAsync(
+            "/Inventory",
+            new CreateInventoryItemDto { Name = "Integration Potion", Quantity = 3 });
+
+        Assert.Equal(HttpStatusCode.Created, response.StatusCode);
+
+        return await response.Content.ReadFromJsonAsync<InventoryItem>()
+            ?? throw new InvalidOperationException("Created item response was empty.");
+    }
+
     private async Task AuthenticateAsync()
     {
         HttpResponseMessage loginResponse = await _client.PostAsJsonAsync(
